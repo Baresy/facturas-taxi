@@ -568,7 +568,7 @@ $("fileRestore").onchange = async e => {
 /* ---------- arranque ---------- */
 $("fecha").value = nowLocal();
 $("hMes").value = new Date().toISOString().slice(0,7);
-fillClientesList(); updPrev(); setPrnState();
+fillClientesList(); updPrev(); setPrnState(); try{const q=new URLSearchParams(location.search);if(q.get("importe")||q.get("destino")){if(q.get("importe"))$("importe").value=q.get("importe").replace(".",",");if(q.get("origen"))$("origen").value=q.get("origen");if(q.get("destino"))$("destino").value=q.get("destino");updPrev();history.replaceState(null,"",location.pathname);toast("Datos traídos de Tarifas");}}catch(e){}
 if(!datos.nif){ setTimeout(() => toast("Pon tu NIF en Mis datos antes de la primera factura"), 600); }
 if("serviceWorker" in navigator){ navigator.serviceWorker.register("sw.js").catch(()=>{}); }
 </script>
