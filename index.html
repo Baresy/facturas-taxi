@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#111111">
+<title>Facturas Taxi 27</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+  :root{
+    --bg:#f4f4f1; --card:#fff; --ink:#151515; --muted:#6b6b66; --line:#e2e1dc;
+    --acc:#ffc700; --acc-ink:#151515; --ok:#1b7f3a; --err:#b3261e;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  header{background:#111;color:#fff;padding:14px 16px calc(14px);position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between}
+  header h1{font-size:18px;margin:0;font-weight:700;letter-spacing:.2px}
+  header h1 span{color:var(--acc)}
+  #prnState{font-size:12px;padding:4px 8px;border-radius:99px;background:#333;color:#ccc}
+  #prnState.on{background:var(--ok);color:#fff}
+  main{padding:14px 14px 96px;max-width:560px;margin:0 auto}
+  section.view{display:none} section.view.active{display:block}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+  .card h2{font-size:14px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);margin:0 0 10px}
+  label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
+  label:first-child{margin-top:0}
+  input,select,textarea{width:100%;font:inherit;font-size:17px;padding:12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
+  input:focus,select:focus,textarea:focus{outline:2px solid var(--acc);border-color:transparent}
+  .row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+  .row>div{min-width:0}
+  input[type=datetime-local]{font-size:15px;padding:12px 8px}
+  .seg{display:grid;grid-template-columns:1fr 1fr;background:#ecebe6;border-radius:12px;padding:4px;gap:4px}
+  .seg button{border:0;background:transparent;padding:11px 6px;border-radius:9px;font:inherit;font-weight:600;color:var(--muted)}
+  .seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+  .big{font-size:34px;font-weight:700;text-align:right;padding:10px 14px}
+  .totals{display:grid;grid-template-columns:1fr auto;gap:4px 12px;font-variant-numeric:tabular-nums;margin-top:12px;font-size:15px}
+  .totals .t{font-weight:700;font-size:18px}
+  .btn{display:block;width:100%;border:0;border-radius:12px;padding:15px;font:inherit;font-weight:700;font-size:17px;background:var(--acc);color:var(--acc-ink);margin-top:10px}
+  .btn.sec{background:#fff;border:1px solid var(--line);color:var(--ink);font-weight:600}
+  .btn.dark{background:#111;color:#fff}
+  .btn.small{padding:10px;font-size:15px}
+  .btn:active{transform:scale(.99)}
+  .hidden{display:none!important}
+  nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(3,1fr);padding-bottom:env(safe-area-inset-bottom);z-index:5}
+  nav button{border:0;background:none;padding:12px 4px 14px;font:inherit;font-size:13px;color:var(--muted);font-weight:600}
+  nav button b{display:block;font-size:20px;line-height:1.1}
+  nav button.on{color:var(--ink)}
+  nav button.on b{color:#c99a00}
+  .item{display:flex;justify-content:space-between;align-items:center;padding:12px 2px;border-bottom:1px solid var(--line);gap:10px}
+  .item:last-child{border-bottom:0}
+  .item .n{font-weight:700;font-variant-numeric:tabular-nums}
+  .item .d{font-size:13px;color:var(--muted)}
+  .item .a{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .pill{font-size:11px;padding:2px 7px;border-radius:99px;background:#ecebe6;color:var(--muted);margin-left:6px;font-weight:600}
+  .pill.f{background:#fff3c4;color:#7a5c00}
+  .modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center;z-index:20}
+  .sheet{background:var(--bg);width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px 14px calc(16px + env(safe-area-inset-bottom))}
+  pre.ticket{background:#fff;border:1px solid var(--line);border-radius:6px;padding:14px 10px;font:13px/1.35 ui-monospace,Menlo,Consolas,monospace;white-space:pre;overflow-x:auto;margin:0 auto;width:max-content;max-width:100%;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+  .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#111;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;z-index:30;max-width:90%;text-align:center}
+  .toast.err{background:var(--err)}
+  .hint{font-size:13px;color:var(--muted);margin:8px 0 0}
+  .chk{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:15px;color:var(--ink)}
+  .chk input{width:22px;height:22px}
+  .sum{display:flex;justify-content:space-between;font-size:14px;color:var(--muted);margin-bottom:6px}
+  .sum b{color:var(--ink)}
+</style>
+</head>
+<body>
+<header>
+  <h1>Facturas <span>Taxi 27</span></h1>
+  <span id="prnState">Impresora</span>
+</header>
+
+<main>
+<!-- ============ NUEVA ============ -->
+<section class="view active" id="v-nueva">
+  <div class="card">
+    <div class="seg" id="segTipo">
+      <button data-t="T" class="on">Ticket</button>
+      <button data-t="F">Factura completa</button>
+    </div>
+    <label for="importe">Importe total (IVA incluido)</label>
+    <input id="importe" class="big" inputmode="decimal" placeholder="0,00 €" autocomplete="off">
+    <div class="totals" id="totPrev">
+      <span>Base imponible</span><span id="pBase">0,00 €</span>
+      <span id="pIvaLbl">IVA 10%</span><span id="pIva">0,00 €</span>
+      <span class="t">Total</span><span class="t" id="pTot">0,00 €</span>
+    </div>
+  </div>
+
+  <div class="card hidden" id="cardCliente">
+    <h2>Cliente</h2>
+    <label for="cNombre">Nombre o razón social</label>
+    <input id="cNombre" list="dlClientes" autocomplete="off" placeholder="Empieza a escribir…">
+    <datalist id="dlClientes"></datalist>
+    <label for="cNif">NIF / CIF</label>
+    <input id="cNif" autocomplete="off" autocapitalize="characters">
+    <label for="cDir">Dirección</label>
+    <input id="cDir" autocomplete="off">
+    <label for="cLoc">CP y localidad</label>
+    <input id="cLoc" autocomplete="off">
+    <p class="hint">Los clientes se guardan para la próxima vez.</p>
+  </div>
+
+  <div class="card">
+    <h2>Servicio</h2>
+    <div class="row">
+      <div><label for="origen">Origen</label><input id="origen" autocomplete="off"></div>
+      <div><label for="destino">Destino</label><input id="destino" autocomplete="off"></div>
+    </div>
+    <div class="row">
+      <div><label for="pago">Forma de pago</label>
+        <select id="pago"><option>Tarjeta</option><option>Efectivo</option><option>Bizum</option><option>Transferencia</option><option>Abonado</option></select></div>
+      <div><label for="fecha">Fecha y hora</label><input id="fecha" type="datetime-local"></div>
+    </div>
+    <label for="concepto">Concepto</label>
+    <input id="concepto" value="Servicio de taxi">
+  </div>
+
+  <button class="btn" id="btnEmitir">Emitir e imprimir</button>
+</section>
+
+<!-- ============ HISTORIAL ============ -->
+<section class="view" id="v-hist">
+  <div class="card">
+    <div class="row">
+      <div><label for="hMes">Mes</label><input id="hMes" type="month"></div>
+      <div><label for="hTipo">Tipo</label><select id="hTipo"><option value="">Todas</option><option value="T">Tickets</option><option value="F">Facturas</option></select></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="sum"><span id="hCount">0 facturas</span><span>Total <b id="hTotal">0,00 €</b></span></div>
+    <div class="sum"><span>Base <b id="hBase">0,00 €</b></span><span>IVA <b id="hIva">0,00 €</b></span></div>
+    <div id="hList"></div>
+  </div>
+  <button class="btn sec" id="btnCsv">Exportar mes a Excel (CSV)</button>
+</section>
+
+<!-- ============ MIS DATOS ============ -->
+<section class="view" id="v-datos">
+  <div class="card">
+    <h2>Mis datos (salen en la factura)</h2>
+    <label for="dNombre">Nombre y apellidos</label><input id="dNombre">
+    <label for="dNif">NIF</label><input id="dNif" autocapitalize="characters">
+    <label for="dDir">Dirección</label><input id="dDir">
+    <label for="dLoc">CP y localidad</label><input id="dLoc">
+    <div class="row">
+      <div><label for="dTel">Teléfono</label><input id="dTel" inputmode="tel"></div>
+      <div><label for="dLic">Licencia</label><input id="dLic"></div>
+    </div>
+    <div class="row">
+      <div><label for="dMun">Municipio</label><input id="dMun"></div>
+      <div><label for="dMat">Matrícula</label><input id="dMat" autocapitalize="characters"></div>
+    </div>
+    <label for="dEmail">Email</label><input id="dEmail" inputmode="email">
+    <label for="dPie">Texto al pie</label><input id="dPie">
+  </div>
+
+  <div class="card">
+    <h2>Numeración e IVA</h2>
+    <div class="row">
+      <div><label for="dIva">IVA %</label><input id="dIva" inputmode="decimal"></div>
+      <div><label>Año en curso</label><input id="dAnio" disabled></div>
+    </div>
+    <div class="row">
+      <div><label for="dNextT">Próximo ticket</label><input id="dNextT" inputmode="numeric"></div>
+      <div><label for="dNextF">Próxima factura</label><input id="dNextF" inputmode="numeric"></div>
+    </div>
+    <p class="hint">Tickets: T2026-0001… · Facturas completas: F2026-0001… La numeración vuelve a 1 cada año.</p>
+  </div>
+
+  <div class="card">
+    <h2>Impresora</h2>
+    <label for="dMetodo">Cómo imprimir</label>
+    <select id="dMetodo">
+      <option value="ble">Bluetooth directo desde la app</option>
+      <option value="rawbt">A través de la app RawBT</option>
+    </select>
+    <label class="chk"><input type="checkbox" id="dAcentos"> Imprimir tildes y ñ</label>
+    <p class="hint">Si salen símbolos raros en lugar de tildes, desmarca la casilla.</p>
+    <button class="btn dark small" id="btnConectar">Conectar impresora</button>
+    <button class="btn sec small" id="btnPrueba">Imprimir prueba</button>
+    <p class="hint">Si "Bluetooth directo" no encuentra la impresora, instala <b>RawBT</b> desde Play Store, vincula ahí la PT-01 y elige "A través de la app RawBT".</p>
+  </div>
+
+  <button class="btn" id="btnGuardar">Guardar mis datos</button>
+
+  <div class="card" style="margin-top:12px">
+    <h2>Copia de seguridad</h2>
+    <button class="btn sec small" id="btnBackup">Descargar copia</button>
+    <button class="btn sec small" id="btnRestore">Restaurar copia</button>
+    <input type="file" id="fileRestore" accept=".json,application/json" class="hidden">
+    <p class="hint">Las facturas se guardan solo en este móvil. Descarga una copia de vez en cuando.</p>
+  </div>
+</section>
+</main>
+
+<nav>
+  <button data-v="nueva" class="on"><b>＋</b>Nueva</button>
+  <button data-v="hist"><b>☰</b>Historial</button>
+  <button data-v="datos"><b>⚙</b>Mis datos</button>
+</nav>
+
+<div class="modal hidden" id="modal">
+  <div class="sheet">
+    <pre class="ticket" id="tkPrev"></pre>
+    <button class="btn" id="mPrint">Imprimir</button>
+    <button class="btn sec" id="mShare">Enviar por WhatsApp / email</button>
+    <button class="btn sec" id="mClose">Cerrar</button>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---------- almacenamiento ---------- */
+const LS = {
+  get(k, d){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } },
+  set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){ toast("No se pudo guardar en el móvil", true); } }
+};
+const DEF_DATOS = {
+  nombre:"JAVIER MANZANAL RIESTRA", nif:"", dir:"C/ Alejandro Casona, 2 - 1ºB",
+  loc:"33404 Las Vegas (Corvera), Asturias", tel:"686 336 363", lic:"27", mun:"Avilés",
+  mat:"3068NKL", email:"tx27aviles@gmail.com", pie:"Gracias por su confianza",
+  iva:10, metodo:"ble", acentos:true
+};
+let datos = Object.assign({}, DEF_DATOS, LS.get("ft_datos", {}));
+let facturas = LS.get("ft_facturas", []);
+let clientes = LS.get("ft_clientes", {});
+let contadores = LS.get("ft_cont", {});   // { "T-2026": 5, "F-2026": 2 }
+let tipo = "T";
+
+/* ---------- utilidades ---------- */
+const $ = id => document.getElementById(id);
+const eur = n => (Math.round(n*100)/100).toLocaleString("es-ES",{minimumFractionDigits:2,maximumFractionDigits:2}) + " €";
+const num = s => { const v = parseFloat(String(s||"").replace(/\s/g,"").replace(/€/g,"").replace(/\./g,"").replace(",", ".")); return isNaN(v) ? 0 : v; };
+const r2 = n => Math.round(n*100)/100;
+function calc(total, ivaPct){
+  const base = r2(total / (1 + ivaPct/100));
+  return { base, iva: r2(total - base), total: r2(total) };
+}
+function nowLocal(){
+  const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+  return d.toISOString().slice(0,16);
+}
+function fmtFecha(iso){
+  const d = new Date(iso);
+  const p = n => String(n).padStart(2,"0");
+  return `${p(d.getDate())}/${p(d.getMonth()+1)}/${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+let toastT;
+function toast(msg, err){
+  let t = document.querySelector(".toast"); if(t) t.remove();
+  t = document.createElement("div"); t.className = "toast" + (err ? " err" : ""); t.textContent = msg;
+  document.body.appendChild(t); clearTimeout(toastT); toastT = setTimeout(()=>t.remove(), 3200);
+}
+function nextNum(t, year){
+  const k = `${t}-${year}`; return (contadores[k] || 0) + 1;
+}
+
+/* ---------- navegación ---------- */
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("nav button").forEach(x => x.classList.toggle("on", x === b));
+  document.querySelectorAll("section.view").forEach(s => s.classList.toggle("active", s.id === "v-" + b.dataset.v));
+  if(b.dataset.v === "hist") renderHist();
+  if(b.dataset.v === "datos") fillDatos();
+  window.scrollTo(0,0);
+});
+
+/* ---------- nueva factura ---------- */
+document.querySelectorAll("#segTipo button").forEach(b => b.onclick = () => {
+  tipo = b.dataset.t;
+  document.querySelectorAll("#segTipo button").forEach(x => x.classList.toggle("on", x === b));
+  $("cardCliente").classList.toggle("hidden", tipo !== "F");
+});
+function updPrev(){
+  const c = calc(num($("importe").value), Number(datos.iva));
+  $("pBase").textContent = eur(c.base); $("pIva").textContent = eur(c.iva); $("pTot").textContent = eur(c.total);
+  $("pIvaLbl").textContent = `IVA ${datos.iva}%`;
+}
+$("importe").addEventListener("input", updPrev);
+
+function fillClientesList(){
+  $("dlClientes").innerHTML = Object.values(clientes).map(c => `<option value="${esc(c.nombre)}">${esc(c.nif)}</option>`).join("");
+}
+function esc(s){ return String(s||"").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+$("cNombre").addEventListener("change", () => {
+  const c = Object.values(clientes).find(x => x.nombre.toLowerCase() === $("cNombre").value.trim().toLowerCase());
+  if(c){ $("cNif").value = c.nif; $("cDir").value = c.dir; $("cLoc").value = c.loc; }
+});
+
+function resetForm(){
+  $("importe").value = ""; $("origen").value = ""; $("destino").value = "";
+  $("cNombre").value = ""; $("cNif").value = ""; $("cDir").value = ""; $("cLoc").value = "";
+  $("fecha").value = nowLocal(); $("concepto").value = "Servicio de taxi"; updPrev();
+}
+
+$("btnEmitir").onclick = () => {
+  if(!datos.nif){ toast("Primero pon tu NIF en Mis datos", true); document.querySelector('nav button[data-v="datos"]').click(); $("dNif").focus(); return; }
+  const total = num($("importe").value);
+  if(total <= 0){ toast("Pon el importe", true); $("importe").focus(); return; }
+  const cli = { nombre:$("cNombre").value.trim(), nif:$("cNif").value.trim().toUpperCase(), dir:$("cDir").value.trim(), loc:$("cLoc").value.trim() };
+  if(tipo === "F" && (!cli.nombre || !cli.nif)){ toast("En la factura completa hacen falta nombre y NIF del cliente", true); return; }
+  const fecha = $("fecha").value || nowLocal();
+  const year = new Date(fecha).getFullYear();
+  const n = nextNum(tipo, year);
+  const f = Object.assign({
+    id: Date.now(), tipo, numero: `${tipo}${year}-${String(n).padStart(4,"0")}`, fecha,
+    origen:$("origen").value.trim(), destino:$("destino").value.trim(),
+    concepto:$("concepto").value.trim() || "Servicio de taxi", pago:$("pago").value,
+    ivaPct: Number(datos.iva), cliente: tipo === "F" ? cli : null,
+    emisor: { nombre:datos.nombre, nif:datos.nif, dir:datos.dir, loc:datos.loc, tel:datos.tel, lic:datos.lic, mun:datos.mun, mat:datos.mat, email:datos.email, pie:datos.pie }
+  }, calc(total, Number(datos.iva)));
+  contadores[`${tipo}-${year}`] = n; LS.set("ft_cont", contadores);
+  facturas.push(f); LS.set("ft_facturas", facturas);
+  if(tipo === "F"){ clientes[cli.nif] = cli; LS.set("ft_clientes", clientes); fillClientesList(); }
+  resetForm();
+  openModal(f, true);
+};
+
+/* ---------- texto del ticket (58 mm = 32 columnas) ---------- */
+const W = 32;
+function wrap(s, w=W){
+  const out = []; String(s||"").split("\n").forEach(par => {
+    let line = ""; par.split(/\s+/).forEach(word => {
+      while(word.length > w){ if(line){ out.push(line); line=""; } out.push(word.slice(0,w)); word = word.slice(w); }
+      if(!word) return;
+      if((line + (line?" ":"") + word).length > w){ out.push(line); line = word; } else line += (line?" ":"") + word;
+    });
+    if(line) out.push(line);
+  });
+  return out;
+}
+const center = (s,w=W) => { s = s.slice(0,w); const p = Math.floor((w - s.length)/2); return " ".repeat(p) + s; };
+const lr = (l, r, w=W) => { const sp = w - l.length - r.length; return sp >= 1 ? l + " ".repeat(sp) + r : l + "\n" + " ".repeat(Math.max(0,w-r.length)) + r; };
+const money = n => (Math.round(n*100)/100).toLocaleString("es-ES",{minimumFractionDigits:2,maximumFractionDigits:2}) + " EUR";
+const SEP = "-".repeat(W);
+
+/* Devuelve lista de bloques {t:texto, c:centrado, b:negrita, big:doble} */
+function ticketBlocks(f){
+  const e = f.emisor, B = [];
+  const add = (t, o={}) => B.push(Object.assign({t}, o));
+  add(e.nombre, {c:1, b:1});
+  add("NIF: " + e.nif, {c:1});
+  wrap(e.dir).forEach(l => add(l, {c:1}));
+  wrap(e.loc).forEach(l => add(l, {c:1}));
+  if(e.tel) add("Tel. " + e.tel, {c:1});
+  wrap(`Taxi Lic. ${e.lic} ${e.mun}${e.mat ? " - " + e.mat : ""}`).forEach(l => add(l, {c:1}));
+  add(SEP);
+  add(f.tipo === "F" ? "FACTURA" : "FACTURA SIMPLIFICADA", {b:1});
+  add("N.: " + f.numero);
+  add("Fecha: " + fmtFecha(f.fecha));
+  if(f.cliente){
+    add(SEP); add("CLIENTE", {b:1});
+    wrap(f.cliente.nombre).forEach(l => add(l));
+    add("NIF: " + f.cliente.nif);
+    wrap(f.cliente.dir).forEach(l => add(l));
+    wrap(f.cliente.loc).forEach(l => add(l));
+  }
+  add(SEP);
+  wrap(f.concepto).forEach(l => add(l, {b:1}));
+  if(f.origen) wrap("Origen: " + f.origen).forEach(l => add(l));
+  if(f.destino) wrap("Destino: " + f.destino).forEach(l => add(l));
+  add(SEP);
+  add(lr("Base imponible", money(f.base)));
+  add(lr(`IVA ${f.ivaPct}%`, money(f.iva)));
+  add(lr("TOTAL", money(f.total)), {b:1, big:1});
+  add("Pago: " + f.pago);
+  if(f.tipo === "T") add(`(IVA ${f.ivaPct}% incluido)`);
+  add(SEP);
+  if(e.pie) wrap(e.pie).forEach(l => add(l, {c:1}));
+  return B;
+}
+function ticketText(f){
+  return ticketBlocks(f).map(b => b.c ? b.t.split("\n").map(x=>center(x)).join("\n") : b.t).join("\n");
+}
+
+/* ---------- ESC/POS ---------- */
+const CP850 = {"Ç":0x80,"ü":0x81,"é":0x82,"â":0x83,"ä":0x84,"à":0x85,"ç":0x87,"ê":0x88,"ë":0x89,"è":0x8A,"ï":0x8B,"î":0x8C,"ì":0x8D,"Ä":0x8E,"É":0x90,"ô":0x93,"ö":0x94,"ò":0x95,"û":0x96,"ù":0x97,"Ö":0x99,"Ü":0x9A,"á":0xA0,"í":0xA1,"ó":0xA2,"ú":0xA3,"ñ":0xA4,"Ñ":0xA5,"ª":0xA6,"º":0xA7,"¿":0xA8,"¡":0xAD,"Á":0xB5,"Â":0xB6,"À":0xB7,"Í":0xD6,"Ó":0xE0,"Ú":0xE9,"·":0xFA};
+function encode(s, acentos){
+  s = s.replace(/€/g, "EUR");
+  const out = [];
+  for(const ch of s){
+    const c = ch.charCodeAt(0);
+    if(c < 128){ out.push(c); continue; }
+    if(acentos && CP850[ch] !== undefined){ out.push(CP850[ch]); continue; }
+    const plain = ch.normalize("NFD").replace(/[̀-ͯ]/g, "");
+    if(plain && plain.charCodeAt(0) < 128) out.push(plain.charCodeAt(0));
+    else if(ch === "º") out.push(0x6F); else if(ch === "ª") out.push(0x61); else out.push(0x3F);
+  }
+  return out;
+}
+function escpos(f, acentos){
+  const b = [0x1B,0x40];                          // init
+  if(acentos) b.push(0x1B,0x74,0x02);             // tabla PC850
+  ticketBlocks(f).forEach(k => {
+    b.push(0x1B,0x61,k.c?1:0);                    // alineación
+    b.push(0x1B,0x45,k.b?1:0);                    // negrita
+    if(k.big){
+      b.push(0x1D,0x21,0x01);                     // doble alto
+    }
+    k.t.split("\n").forEach(line => { b.push(...encode(line, acentos), 0x0A); });
+    if(k.big) b.push(0x1D,0x21,0x00);
+  });
+  b.push(0x1B,0x45,0,0x1B,0x61,0,0x1B,0x64,0x04); // avanzar papel
+  return new Uint8Array(b);
+}
+function testFactura(){
+  return { tipo:"T", numero:"PRUEBA", fecha:nowLocal(), concepto:"Prueba de impresión: ñ á é í ó ú º", origen:"Avilés", destino:"Corvera",
+    pago:"Tarjeta", ivaPct:Number(datos.iva), cliente:null, emisor:Object.assign({}, datos, {nif:datos.nif||"(sin NIF)"}), ...calc(10, Number(datos.iva)) };
+}
+
+/* ---------- Bluetooth (BLE) ---------- */
+const SERVICIOS = [
+  "000018f0-0000-1000-8000-00805f9b34fb","e7810a71-73ae-499d-8c15-faa9aef0c3f2",
+  "49535343-fe7d-4ae5-8fa9-9fafd205e455","0000ff00-0000-1000-8000-00805f9b34fb",
+  "0000ffe0-0000-1000-8000-00805f9b34fb","0000fee7-0000-1000-8000-00805f9b34fb",
+  "0000ae30-0000-1000-8000-00805f9b34fb","0000af30-0000-1000-8000-00805f9b34fb",
+  "0000ff12-0000-1000-8000-00805f9b34fb","0000ae00-0000-1000-8000-00805f9b34fb"
+];
+let bt = { dev:null, ch:null };
+function setPrnState(){
+  const on = !!(bt.ch && bt.dev && bt.dev.gatt.connected);
+  $("prnState").textContent = datos.metodo === "rawbt" ? "RawBT" : (on ? "Conectada" : "Impresora");
+  $("prnState").classList.toggle("on", on || datos.metodo === "rawbt");
+}
+async function findChar(server){
+  const svcs = await server.getPrimaryServices();
+  for(const s of svcs){
+    let chs = []; try{ chs = await s.getCharacteristics(); }catch(e){ continue; }
+    const c = chs.find(c => c.properties.writeWithoutResponse || c.properties.write);
+    if(c) return c;
+  }
+  return null;
+}
+async function conectar(){
+  if(!navigator.bluetooth) throw new Error("Este navegador no permite Bluetooth. Abre la app en Chrome de Android o usa RawBT.");
+  if(!bt.dev){
+    bt.dev = await navigator.bluetooth.requestDevice({ acceptAllDevices:true, optionalServices:SERVICIOS });
+    bt.dev.addEventListener("gattserverdisconnected", () => { bt.ch = null; setPrnState(); });
+  }
+  const server = bt.dev.gatt.connected ? bt.dev.gatt : await bt.dev.gatt.connect();
+  bt.ch = await findChar(server);
+  if(!bt.ch){ bt.dev = null; throw new Error("La impresora no admite Bluetooth directo. Usa la opción RawBT en Mis datos."); }
+  setPrnState();
+}
+async function enviarBLE(bytes){
+  if(!bt.ch || !bt.dev.gatt.connected) await conectar();
+  const wr = bt.ch.properties.writeWithoutResponse;
+  for(let i = 0; i < bytes.length; i += 20){
+    const part = bytes.slice(i, i+20);
+    if(wr) await bt.ch.writeValueWithoutResponse(part); else await bt.ch.writeValue(part);
+    if(wr) await new Promise(r => setTimeout(r, 12));
+  }
+}
+function enviarRawBT(bytes){
+  let s = ""; bytes.forEach(x => s += String.fromCharCode(x));
+  window.location.href = "intent:base64," + btoa(s) + "#Intent;scheme=rawbt;package=ru.a402d.rawbtprinter;end;";
+}
+async function imprimir(f){
+  const bytes = escpos(f, !!datos.acentos);
+  try{
+    if(datos.metodo === "rawbt") enviarRawBT(bytes);
+    else { await enviarBLE(bytes); toast("Impreso"); }
+  }catch(e){
+    if(e && e.name === "NotFoundError") toast("No se eligió ninguna impresora", true);
+    else toast(e.message || "Error al imprimir", true);
+  }
+}
+
+/* ---------- modal ---------- */
+let modalF = null;
+function openModal(f, autoPrint){
+  modalF = f; $("tkPrev").textContent = ticketText(f);
+  $("modal").classList.remove("hidden");
+  if(autoPrint) imprimir(f);
+}
+$("mClose").onclick = () => $("modal").classList.add("hidden");
+$("modal").onclick = e => { if(e.target.id === "modal") $("modal").classList.add("hidden"); };
+$("mPrint").onclick = () => modalF && imprimir(modalF);
+$("mShare").onclick = async () => {
+  if(!modalF) return;
+  const txt = ticketText(modalF);
+  if(navigator.share){ try{ await navigator.share({ title:"Factura " + modalF.numero, text:txt }); }catch(e){} }
+  else { try{ await navigator.clipboard.writeText(txt); toast("Copiada, pégala donde quieras"); }catch(e){ toast("No se pudo copiar", true); } }
+};
+
+/* ---------- historial ---------- */
+function filtrar(){
+  const mes = $("hMes").value, t = $("hTipo").value;
+  return facturas.filter(f => (!mes || f.fecha.slice(0,7) === mes) && (!t || f.tipo === t)).sort((a,b) => b.fecha.localeCompare(a.fecha) || b.id - a.id);
+}
+function renderHist(){
+  const L = filtrar();
+  $("hCount").textContent = L.length + (L.length === 1 ? " factura" : " facturas");
+  $("hTotal").textContent = eur(L.reduce((s,f)=>s+f.total,0));
+  $("hBase").textContent = eur(L.reduce((s,f)=>s+f.base,0));
+  $("hIva").textContent = eur(L.reduce((s,f)=>s+f.iva,0));
+  $("hList").innerHTML = L.length ? L.map(f => `
+    <div class="item" data-id="${f.id}">
+      <div><div class="n">${esc(f.numero)}<span class="pill ${f.tipo==="F"?"f":""}">${f.tipo==="F"?"Factura":"Ticket"}</span></div>
+      <div class="d">${fmtFecha(f.fecha)}${f.cliente ? " · " + esc(f.cliente.nombre) : ""}${f.destino ? " · " + esc(f.destino) : ""}</div></div>
+      <div class="a">${eur(f.total)}</div>
+    </div>`).join("") : `<p class="hint">No hay facturas en este mes.</p>`;
+  $("hList").querySelectorAll(".item").forEach(el => el.onclick = () => openModal(facturas.find(f => String(f.id) === el.dataset.id), false));
+}
+$("hMes").addEventListener("change", renderHist);
+$("hTipo").addEventListener("change", renderHist);
+function descargar(nombre, contenido, mime){
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([contenido], {type:mime})); a.download = nombre;
+  document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+$("btnCsv").onclick = () => {
+  const L = filtrar().slice().reverse();
+  if(!L.length){ toast("No hay facturas que exportar", true); return; }
+  const n = x => x.toFixed(2).replace(".", ",");
+  const q = s => `"${String(s||"").replace(/"/g,'""')}"`;
+  const rows = [["Numero","Tipo","Fecha","Cliente","NIF cliente","Origen","Destino","Pago","Base","IVA %","IVA","Total"].join(";")]
+    .concat(L.map(f => [f.numero, f.tipo==="F"?"Factura":"Ticket", fmtFecha(f.fecha), q(f.cliente?f.cliente.nombre:""), f.cliente?f.cliente.nif:"", q(f.origen), q(f.destino), f.pago, n(f.base), f.ivaPct, n(f.iva), n(f.total)].join(";")));
+  descargar(`facturas-${$("hMes").value || "todas"}.csv`, "﻿" + rows.join("\r\n"), "text/csv;charset=utf-8");
+};
+
+/* ---------- mis datos ---------- */
+const CAMPOS = { dNombre:"nombre", dNif:"nif", dDir:"dir", dLoc:"loc", dTel:"tel", dLic:"lic", dMun:"mun", dMat:"mat", dEmail:"email", dPie:"pie", dIva:"iva", dMetodo:"metodo" };
+function fillDatos(){
+  Object.entries(CAMPOS).forEach(([id,k]) => $(id).value = datos[k] ?? "");
+  $("dAcentos").checked = !!datos.acentos;
+  const y = new Date().getFullYear(); $("dAnio").value = y;
+  $("dNextT").value = nextNum("T", y); $("dNextF").value = nextNum("F", y);
+}
+$("btnGuardar").onclick = () => {
+  Object.entries(CAMPOS).forEach(([id,k]) => datos[k] = $(id).value.trim());
+  datos.nombre = datos.nombre.toUpperCase(); datos.nif = datos.nif.toUpperCase(); datos.mat = datos.mat.toUpperCase();
+  datos.iva = num(datos.iva) || 10; datos.acentos = $("dAcentos").checked;
+  const y = new Date().getFullYear();
+  const nt = parseInt($("dNextT").value,10), nf = parseInt($("dNextF").value,10);
+  if(nt >= 1) contadores[`T-${y}`] = nt - 1;
+  if(nf >= 1) contadores[`F-${y}`] = nf - 1;
+  LS.set("ft_datos", datos); LS.set("ft_cont", contadores);
+  fillDatos(); updPrev(); setPrnState(); toast("Datos guardados");
+};
+$("dMetodo").addEventListener("change", () => { datos.metodo = $("dMetodo").value; LS.set("ft_datos", datos); setPrnState(); });
+$("dAcentos").addEventListener("change", () => { datos.acentos = $("dAcentos").checked; LS.set("ft_datos", datos); });
+$("btnConectar").onclick = async () => {
+  if(datos.metodo === "rawbt"){ toast("Con RawBT la impresora se vincula desde la app RawBT"); return; }
+  try{ bt.dev = null; await conectar(); toast("Impresora conectada"); }
+  catch(e){ toast(e.name === "NotFoundError" ? "No se eligió ninguna impresora" : (e.message || "No se pudo conectar"), true); }
+};
+$("btnPrueba").onclick = () => imprimir(testFactura());
+$("btnBackup").onclick = () => descargar(`copia-facturas-${new Date().toISOString().slice(0,10)}.json`,
+  JSON.stringify({ datos, facturas, clientes, contadores }, null, 1), "application/json");
+$("btnRestore").onclick = () => $("fileRestore").click();
+$("fileRestore").onchange = async e => {
+  const file = e.target.files[0]; if(!file) return;
+  try{
+    const j = JSON.parse(await file.text());
+    if(!Array.isArray(j.facturas)) throw 0;
+    if(!confirm(`¿Restaurar ${j.facturas.length} facturas? Se reemplaza lo que hay ahora en el móvil.`)) return;
+    datos = Object.assign({}, DEF_DATOS, j.datos||{}); facturas = j.facturas; clientes = j.clientes||{}; contadores = j.contadores||{};
+    LS.set("ft_datos", datos); LS.set("ft_facturas", facturas); LS.set("ft_clientes", clientes); LS.set("ft_cont", contadores);
+    fillDatos(); fillClientesList(); toast("Copia restaurada");
+  }catch(err){ toast("El archivo no es una copia válida", true); }
+  e.target.value = "";
+};
+
+/* ---------- arranque ---------- */
+$("fecha").value = nowLocal();
+$("hMes").value = new Date().toISOString().slice(0,7);
+fillClientesList(); updPrev(); setPrnState();
+if(!datos.nif){ setTimeout(() => toast("Pon tu NIF en Mis datos antes de la primera factura"), 600); }
+if("serviceWorker" in navigator){ navigator.serviceWorker.register("sw.js").catch(()=>{}); }
+</script>
+</body>
+</html>
