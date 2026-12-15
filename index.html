@@ -348,7 +348,7 @@ function ticketBlocks(f){
   if(e.tel) add("Tel. " + e.tel, {c:1});
   wrap(`Taxi Lic. ${e.lic} ${e.mun}${e.mat ? " - " + e.mat : ""}`).forEach(l => add(l, {c:1}));
   add(SEP);
-  add(f.tipo === "F" ? "FACTURA" : "FACTURA SIMPLIFICADA", {b:1});
+  add(f.tipo === "F" ? "FACTURA" : "TICKET", {b:1});
   add("N.: " + f.numero);
   add("Fecha: " + fmtFecha(f.fecha));
   if(f.cliente){
