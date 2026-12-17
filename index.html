@@ -101,6 +101,8 @@
     <input id="cDir" autocomplete="off">
     <label for="cLoc">CP y localidad</label>
     <input id="cLoc" autocomplete="off">
+    <label for="cEmail">Email (opcional, para enviarle la factura)</label>
+    <input id="cEmail" type="email" inputmode="email" autocomplete="off">
     <p class="hint">Los clientes se guardan para la próxima vez.</p>
   </div>
 
@@ -207,7 +209,8 @@
   <div class="sheet">
     <pre class="ticket" id="tkPrev"></pre>
     <button class="btn" id="mPrint">Imprimir</button>
-    <button class="btn sec" id="mShare">Enviar por WhatsApp / email</button>
+    <button class="btn sec" id="mMail">Enviar por email</button>
+    <button class="btn sec" id="mShare">Enviar por WhatsApp</button>
     <button class="btn sec" id="mClose">Cerrar</button>
   </div>
 </div>
@@ -287,12 +290,12 @@ function fillClientesList(){
 function esc(s){ return String(s||"").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
 $("cNombre").addEventListener("change", () => {
   const c = Object.values(clientes).find(x => x.nombre.toLowerCase() === $("cNombre").value.trim().toLowerCase());
-  if(c){ $("cNif").value = c.nif; $("cDir").value = c.dir; $("cLoc").value = c.loc; }
+  if(c){ $("cNif").value = c.nif; $("cDir").value = c.dir; $("cLoc").value = c.loc; $("cEmail").value = c.email || ""; }
 });
 
 function resetForm(){
   $("importe").value = ""; $("origen").value = ""; $("destino").value = "";
-  $("cNombre").value = ""; $("cNif").value = ""; $("cDir").value = ""; $("cLoc").value = "";
+  $("cNombre").value = ""; $("cNif").value = ""; $("cDir").value = ""; $("cLoc").value = ""; $("cEmail").value = "";
   $("fecha").value = nowLocal(); $("concepto").value = "Servicio de taxi"; updPrev();
 }
 
@@ -300,7 +303,7 @@ $("btnEmitir").onclick = () => {
   if(!datos.nif){ toast("Primero pon tu NIF en Mis datos", true); document.querySelector('nav button[data-v="datos"]').click(); $("dNif").focus(); return; }
   const total = num($("importe").value);
   if(total <= 0){ toast("Pon el importe", true); $("importe").focus(); return; }
-  const cli = { nombre:$("cNombre").value.trim(), nif:$("cNif").value.trim().toUpperCase(), dir:$("cDir").value.trim(), loc:$("cLoc").value.trim() };
+  const cli = { nombre:$("cNombre").value.trim(), nif:$("cNif").value.trim().toUpperCase(), dir:$("cDir").value.trim(), loc:$("cLoc").value.trim(), email:$("cEmail").value.trim() };
   if(tipo === "F" && (!cli.nombre || !cli.nif)){ toast("En la factura completa hacen falta nombre y NIF del cliente", true); return; }
   const fecha = $("fecha").value || nowLocal();
   const year = new Date(fecha).getFullYear();
@@ -479,6 +482,13 @@ function openModal(f, autoPrint){
 $("mClose").onclick = () => $("modal").classList.add("hidden");
 $("modal").onclick = e => { if(e.target.id === "modal") $("modal").classList.add("hidden"); };
 $("mPrint").onclick = () => modalF && imprimir(modalF);
+$("mMail").onclick = () => {
+  if(!modalF) return;
+  const to = (modalF.cliente && modalF.cliente.email) || "";
+  const asunto = (modalF.tipo === "F" ? "Factura " : "Ticket ") + modalF.numero + " - Taxi";
+  const cuerpo = "Hola,\n\nTe envío " + (modalF.tipo === "F" ? "la factura" : "el ticket") + " del servicio de taxi:\n\n" + ticketText(modalF).split("\n").map(l => l.trim()).join("\n") + "\n";
+  window.location.href = "mailto:" + encodeURIComponent(to) + "?subject=" + encodeURIComponent(asunto) + "&body=" + encodeURIComponent(cuerpo.replace(/\n/g, "\r\n"));
+};
 $("mShare").onclick = async () => {
   if(!modalF) return;
   const txt = ticketText(modalF);
