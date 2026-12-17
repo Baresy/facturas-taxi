@@ -121,7 +121,7 @@
     <input id="concepto" value="Servicio de taxi">
   </div>
 
-  <button class="btn" id="btnEmitir">Emitir e imprimir</button>
+  <button class="btn" id="btnEmitir">Emitir</button>
 </section>
 
 <!-- ============ HISTORIAL ============ -->
@@ -319,7 +319,7 @@ $("btnEmitir").onclick = () => {
   facturas.push(f); LS.set("ft_facturas", facturas);
   if(tipo === "F"){ clientes[cli.nif] = cli; LS.set("ft_clientes", clientes); fillClientesList(); }
   resetForm();
-  openModal(f, true);
+  openModal(f, false);
 };
 
 /* ---------- texto del ticket (58 mm = 32 columnas) ---------- */
